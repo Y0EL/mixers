@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUMINA TRACE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --warna-utama:#d7263d; --warna-utama-terang:#ff5c72; --warna-gelap:#0f0b0d; --warna-latar:#f6f2f3; --warna-teks:#111113; --warna-redup:#6c6670; --warna-batas:rgba(215,38,61,.16); }
+        * { box-sizing:border-box; }
+        html { scroll-behavior:smooth; }
+        body { margin:0; min-height:100vh; color:var(--warna-teks); background:radial-gradient(circle at top left, rgba(215,38,61,.16), transparent 26%), radial-gradient(circle at top right, rgba(15,11,13,.10), transparent 24%), linear-gradient(180deg, #fffdfd 0%, var(--warna-latar) 55%, #f1ecee 100%); font-family:'Plus Jakarta Sans', sans-serif; overflow-x:hidden; }
+        h1,h2,h3,h4,.font-display { font-family:'Space Grotesk', sans-serif; }
+        .panel { background:rgba(255,255,255,.84); backdrop-filter:blur(18px); border:1px solid var(--warna-batas); box-shadow:0 28px 80px rgba(17,17,19,.08); }
+        .panel-gelap { background:radial-gradient(circle at top left, rgba(255,92,114,.18), transparent 28%), linear-gradient(145deg, #171013, #090708); color:#fff6f7; border:1px solid rgba(255,255,255,.12); box-shadow:0 30px 80px rgba(0,0,0,.34); }
+        .gradien-merah { background:linear-gradient(135deg, var(--warna-utama), var(--warna-utama-terang)); }
+        .teks-gradien { background:linear-gradient(135deg, #7f1020, #ff5c72 76%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .tautan-nav { position:relative; cursor:pointer; font-size:.76rem; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--warna-redup); }
+        .tautan-nav.aktif { color:var(--warna-utama); }
+        .tautan-nav.aktif::after { content:""; position:absolute; left:0; right:0; bottom:-.7rem; height:.18rem; border-radius:999px; background:linear-gradient(90deg, var(--warna-utama), var(--warna-utama-terang)); }
+        .tag { display:inline-flex; align-items:center; gap:.6rem; padding:.56rem .92rem; border-radius:999px; font-size:.7rem; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
+        .tag::before { content:""; width:.55rem; height:.55rem; border-radius:999px; background:currentColor; box-shadow:0 0 12px currentColor; }
+        .tombol-mode { border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.06); color:rgba(255,255,255,.72); transition:.22s ease; }
+        .tombol-mode.aktif,.tombol-mode:hover { background:linear-gradient(135deg, var(--warna-utama), var(--warna-utama-terang)); color:white; border-color:transparent; box-shadow:0 16px 34px rgba(215,38,61,.28); }
+        .cincin { width:15rem; height:15rem; border-radius:999px; display:grid; place-items:center; position:relative; background:radial-gradient(circle at center, rgba(255,255,255,.96) 0 39%, transparent 40%), conic-gradient(from -90deg, var(--warna-utama) 0deg, var(--warna-utama-terang) var(--sudut), rgba(215,38,61,.08) var(--sudut), rgba(215,38,61,.08) 360deg); }
+        .cincin::after { content:""; position:absolute; inset:1.2rem; border-radius:inherit; background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(246,242,243,.94)); }
+        .cincin > div { position:relative; z-index:1; text-align:center; }
+        .batang { height:.72rem; border-radius:999px; background:rgba(215,38,61,.08); overflow:hidden; }
+        .batang > span { display:block; height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg, var(--warna-utama), var(--warna-utama-terang)); transition:width .8s ease; }
+        .kanvas { position:relative; overflow:hidden; border-radius:1.8rem; background:radial-gradient(circle at top left, rgba(215,38,61,.12), transparent 28%), linear-gradient(180deg, rgba(255,255,255,.97), rgba(248,244,245,.98)); border:1px solid rgba(215,38,61,.12); }
+        .kanvas svg { width:100%; height:100%; display:block; }
+        .metrik { border-radius:1.4rem; padding:1.2rem; background:linear-gradient(180deg, rgba(255,255,255,.96), rgba(245,240,241,.92)); border:1px solid rgba(215,38,61,.11); }
+        .loader { display:inline-block; width:1rem; height:1rem; border:2px solid rgba(255,255,255,.35); border-top-color:white; border-radius:999px; animation:putar .8s linear infinite; }
+        @keyframes putar { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+        @media (max-width:768px) { .cincin { width:12.5rem; height:12.5rem; } }
+    </style>
+</head>
+<body class="antialiased">
+    <nav class="sticky top-0 z-50 px-4 pt-4 md:px-6 xl:px-8">
+        <div class="panel w-full rounded-[1.8rem] px-5 py-4 md:px-8 md:py-5">
+            <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div class="flex items-center gap-4 cursor-pointer" onclick="tampilkanTampilan('dashboard')">
+                    <div class="w-12 h-12 rounded-2xl gradien-merah flex items-center justify-center shadow-[0_20px_45px_rgba(215,38,61,.28)]">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 12l4.5-4.5 3.5 3.5 7-7M20 7v5h-5"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 20h16"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-display text-2xl font-bold tracking-[.18em] uppercase">Lumina <span class="teks-gradien">Trace</span></p>
+                        <p class="text-sm text-slate-500">Analisis transaksi mixer dan pemetaan traceability aliran dana end-to-end.</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-5 md:gap-8">
+                    <a id="nav-dashboard" class="tautan-nav aktif" onclick="tampilkanTampilan('dashboard')">Dashboard</a>
+                    <a id="nav-mapping" class="tautan-nav" onclick="tampilkanTampilan('mapping')">Mapping</a>
+                    <a id="nav-cases" class="tautan-nav" onclick="tampilkanTampilan('cases')">Skenario</a>
+                    <a id="nav-doc" class="tautan-nav" onclick="tampilkanTampilan('doc')">Teknis</a>
+                </div>
+                <div class="tag text-red-500 bg-red-50 border border-red-100">Trace Intelligence</div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="w-full px-4 pb-16 pt-8 md:px-6 xl:px-8">
+        <section id="view-dashboard" class="space-y-8">
+            <div class="grid gap-8 xl:grid-cols-[1.12fr_.88fr]">
+                <div class="panel rounded-[2.2rem] p-8 md:p-10">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="tag text-red-500 bg-red-50 border border-red-100">Deteksi Mixer</span>
+                        <span class="text-xs uppercase tracking-[.2em] text-slate-400 font-black">Pemetaan aliran dana aktif</span>
+                    </div>
+                    <h1 class="mt-7 text-4xl md:text-6xl font-bold leading-[1.02]">Deteksi pola <span class="teks-gradien">mixer</span>, telusuri sumber dana, lalu lihat ke mana aliran akhirnya keluar.</h1>
+                    <p class="mt-5 text-lg md:text-xl text-slate-500 leading-relaxed">Halaman ini dirancang untuk presentasi investigasi transaksi: mengukur indikasi mixer, memetakan relasi input-output, dan menjelaskan traceability finansial dari sumber utama hingga distribusi akhir.</p>
+                    <div class="mt-8 grid gap-4 md:grid-cols-3">
+                        <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Deteksi</p><p class="mt-3 text-2xl font-display font-bold">Skor Risiko</p><p class="mt-2 text-sm text-slate-500">Model menilai seberapa kuat transaksi terindikasi mixer.</p></div>
+                        <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Traceability</p><p class="mt-3 text-2xl font-display font-bold">Source to Exit</p><p class="mt-2 text-sm text-slate-500">Aliran dana ditarik dari sumber utama sampai titik keluarnya.</p></div>
+                        <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Mapping</p><p class="mt-3 text-2xl font-display font-bold">Node & Hop</p><p class="mt-2 text-sm text-slate-500">Graf mengikuti percabangan alamat, hop, dan distribusi akhir.</p></div>
+                    </div>
+                    <div class="panel-gelap rounded-[1.9rem] p-5 md:p-6 mt-8">
+                        <label for="hashTransaksi" class="text-xs uppercase tracking-[.2em] text-red-200 font-black">Hash transaksi</label>
+                        <div class="mt-3 flex items-center gap-3 rounded-[1.3rem] bg-white/8 border border-white/10 px-4">
+                            <svg class="w-5 h-5 text-red-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"></path></svg>
+                            <input id="hashTransaksi" type="text" class="w-full bg-transparent py-4 text-sm md:text-base text-white placeholder:text-red-100/55 focus:outline-none" placeholder="Masukkan hash transaksi..." />
+                            <button id="tombolAnalisis" onclick="jalankanAnalisis()" class="gradien-merah rounded-[1rem] px-5 py-3 text-xs md:text-sm font-black uppercase tracking-[.18em] text-white shadow-[0_18px_45px_rgba(215,38,61,.34)]">Analisis</button>
+                        </div>
+                        <p id="pesanError" class="hidden mt-4 text-sm font-bold text-red-200"></p>
+                    </div>
+                </div>
+                <div class="panel-gelap rounded-[2.2rem] p-8 md:p-10">
+                    <p class="text-xs uppercase tracking-[.2em] text-red-200 font-black">Mode traceability</p>
+                    <h2 class="mt-3 text-3xl font-bold leading-tight">Bandingkan pola aliran dana dari transaksi normal sampai skenario mixer.</h2>
+                    <div class="mt-8 flex flex-wrap gap-3">
+                        <button onclick="aktifkanModePemetaan('standar')" class="tombol-mode rounded-full px-4 py-3 text-xs font-black uppercase tracking-[.18em]">Standar</button>
+                        <button onclick="aktifkanModePemetaan('mixer')" class="tombol-mode aktif rounded-full px-4 py-3 text-xs font-black uppercase tracking-[.18em]">Mixer</button>
+                        <button onclick="aktifkanModePemetaan('intensif')" class="tombol-mode rounded-full px-4 py-3 text-xs font-black uppercase tracking-[.18em]">Intensif</button>
+                    </div>
+                    <div class="mt-8 rounded-[1.7rem] border border-white/10 bg-white/6 p-5">
+                        <div class="flex items-center justify-between"><span class="text-sm font-semibold text-white/80">Kepadatan jalur</span><span id="nilaiKepadatanHero" class="text-sm font-black text-white">7 / 10</span></div>
+                        <input id="pengaturKepadatanHero" type="range" min="3" max="10" value="7" class="mt-4 w-full accent-red-500">
+                        <p class="mt-3 text-sm text-white/72">Semakin tinggi nilainya, semakin detail percabangan sumber, hop perantara, dan tujuan akhir yang ditampilkan.</p>
+                    </div>
+                    <div class="mt-6 grid gap-4 sm:grid-cols-2">
+                        <div class="rounded-[1.5rem] border border-white/10 bg-white/6 p-5"><p class="text-xs uppercase tracking-[.18em] text-red-200 font-black">Canvas</p><p class="mt-3 text-2xl font-display font-bold">D3 Trace Map</p><p class="mt-2 text-sm text-white/70">Menampilkan hubungan input, hop, dan output.</p></div>
+                        <div class="rounded-[1.5rem] border border-white/10 bg-white/6 p-5"><p class="text-xs uppercase tracking-[.18em] text-red-200 font-black">Aksi</p><p class="mt-3 text-2xl font-display font-bold">Investigasi Interaktif</p><p class="mt-2 text-sm text-white/70">Node bisa ditelusuri untuk membaca arus dana.</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="areaHasil" class="hidden space-y-8">
+                <div class="grid gap-8 xl:grid-cols-[1.04fr_.96fr]">
+                    <div class="panel rounded-[2.2rem] p-8 md:p-10">
+                        <div class="flex flex-col gap-8 xl:flex-row xl:items-center">
+                            <div id="indikatorSkor" class="cincin shrink-0" style="--sudut:0deg;"><div><p id="persenProbabilitas" class="font-display text-5xl font-bold">0%</p><p class="text-[.72rem] uppercase tracking-[.22em] text-slate-400 font-black">Keyakinan</p></div></div>
+                            <div class="flex-1">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <span id="labelRisiko" class="tag text-red-500 bg-red-50 border border-red-100">Standby</span>
+                                    <span id="labelModeRingkas" class="rounded-full bg-black text-white px-4 py-2 text-xs font-black uppercase tracking-[.16em]">Belum aktif</span>
+                                </div>
+                                <h2 id="verdictAkhir" class="mt-6 text-4xl md:text-5xl font-bold">Menunggu analisis</h2>
+                                <p id="deskripsiAnalisis" class="mt-4 text-lg text-slate-500 leading-relaxed">Masukkan hash untuk memperbarui dashboard, statistik, dan peta dinamis.</p>
+                                <div class="mt-8"><div class="flex items-center justify-between mb-2"><span class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Indeks keyakinan</span><span id="nilaiIndeks" class="text-sm font-bold text-slate-900">0.00</span></div><div class="batang"><span id="batangProbabilitas"></span></div></div>
+                                <div class="mt-8 grid gap-4 md:grid-cols-2">
+                                    <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Hash aktif</p><p id="hashAktif" class="mt-3 text-sm font-semibold break-all">Belum ada hash</p></div>
+                                    <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Tindak lanjut</p><p id="saranLanjut" class="mt-3 text-sm text-slate-600">Sistem siap menerima transaksi.</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-gelap rounded-[2.2rem] p-8 md:p-10">
+                        <div class="flex items-center justify-between gap-4"><div><p class="text-xs uppercase tracking-[.2em] text-red-200 font-black">Intelijen aktif</p><h3 class="mt-3 text-3xl font-bold">Ringkasan singkat</h3></div><button onclick="tampilkanTampilan('mapping')" class="rounded-full border border-white/10 bg-white/8 px-4 py-2 text-xs font-black uppercase tracking-[.18em] text-white">Buka peta</button></div>
+                        <div class="mt-8 grid gap-4 sm:grid-cols-2">
+                            <div class="rounded-[1.5rem] border border-white/10 bg-white/6 p-5"><p class="text-xs uppercase tracking-[.18em] text-red-200 font-black">Input</p><p id="statInput" class="mt-3 text-3xl font-display font-bold">0</p></div>
+                            <div class="rounded-[1.5rem] border border-white/10 bg-white/6 p-5"><p class="text-xs uppercase tracking-[.18em] text-red-200 font-black">Output</p><p id="statOutput" class="mt-3 text-3xl font-display font-bold">0</p></div>
+                            <div class="rounded-[1.5rem] border border-white/10 bg-white/6 p-5"><p class="text-xs uppercase tracking-[.18em] text-red-200 font-black">Ukuran</p><p id="statUkuran" class="mt-3 text-3xl font-display font-bold">0 vB</p></div>
+                            <div class="rounded-[1.5rem] border border-white/10 bg-white/6 p-5"><p class="text-xs uppercase tracking-[.18em] text-red-200 font-black">Biaya</p><p id="statBiaya" class="mt-3 text-3xl font-display font-bold">0 BTC</p></div>
+                        </div>
+                        <div class="mt-8 rounded-[1.8rem] border border-white/10 bg-black/25 p-5"><p class="text-xs uppercase tracking-[.18em] text-red-200 font-black">Catatan</p><p id="ringkasanIntelijen" class="mt-4 text-base leading-relaxed text-white/84">Belum ada transaksi aktif.</p></div>
+                    </div>
+                </div>
+                <div class="grid gap-8 xl:grid-cols-[1.12fr_.88fr]">
+                    <div class="panel rounded-[2.2rem] p-6 md:p-8">
+                        <div class="flex items-center justify-between gap-4"><div><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Preview mapping</p><h3 class="mt-2 text-3xl font-bold">Graf relasi aktif</h3></div><span class="rounded-full bg-red-50 border border-red-100 px-4 py-2 text-xs font-black uppercase tracking-[.16em] text-red-600">Drag untuk inspeksi</span></div>
+                        <div id="kanvasRingkas" class="kanvas h-[360px] mt-6"></div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="panel rounded-[2.2rem] p-8"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Log bukti</p><div id="logForensik" class="mt-6 space-y-4"></div></div>
+                        <div class="panel rounded-[2.2rem] p-8">
+                            <div class="grid gap-4 sm:grid-cols-2">
+                                <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Total input</p><p id="statTotalMasuk" class="mt-3 text-2xl font-display font-bold">0 BTC</p></div>
+                                <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Total output</p><p id="statTotalKeluar" class="mt-3 text-2xl font-display font-bold">0 BTC</p></div>
+                                <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Alamat input</p><p id="statAlamatInput" class="mt-3 text-2xl font-display font-bold">0</p></div>
+                                <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Alamat output</p><p id="statAlamatOutput" class="mt-3 text-2xl font-display font-bold">0</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-mapping" class="hidden space-y-8">
+            <div class="grid gap-8 xl:grid-cols-[1.18fr_.82fr]">
+                <div class="panel-gelap rounded-[2.2rem] p-8 md:p-10">
+                    <p class="text-xs uppercase tracking-[.2em] text-red-200 font-black">Mapping interaktif</p>
+                    <h1 class="mt-3 text-4xl md:text-5xl font-bold leading-tight">Force graph D3 yang benar-benar bisa digeser.</h1>
+                    <p class="mt-4 text-lg text-white/74 leading-relaxed">Scroll untuk zoom, drag node untuk reposisi manual, dan ganti mode topology tanpa keluar dari kanvas.</p>
+                    <div class="mt-8 flex flex-wrap gap-3">
+                        <button data-mode="standar" onclick="aktifkanModePemetaan('standar')" class="tombol-mode rounded-full px-4 py-3 text-xs font-black uppercase tracking-[.18em]">Transfer Standar</button>
+                        <button data-mode="mixer" onclick="aktifkanModePemetaan('mixer')" class="tombol-mode aktif rounded-full px-4 py-3 text-xs font-black uppercase tracking-[.18em]">Mixer Dinamis</button>
+                        <button data-mode="intensif" onclick="aktifkanModePemetaan('intensif')" class="tombol-mode rounded-full px-4 py-3 text-xs font-black uppercase tracking-[.18em]">Fragmentasi Intensif</button>
+                    </div>
+                </div>
+                <div class="panel rounded-[2.2rem] p-8 md:p-10">
+                    <div class="flex items-center justify-between"><span class="text-sm font-semibold text-slate-700">Kepadatan node</span><span id="nilaiKepadatanPeta" class="text-sm font-black text-slate-900">7 / 10</span></div>
+                    <input id="pengaturKepadatanPeta" type="range" min="3" max="10" value="7" class="mt-3 w-full accent-red-500">
+                    <div class="mt-6 grid gap-4 sm:grid-cols-2">
+                        <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Node</p><p id="jumlahNodePeta" class="mt-3 text-3xl font-display font-bold">0</p></div>
+                        <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Edge</p><p id="jumlahEdgePeta" class="mt-3 text-3xl font-display font-bold">0</p></div>
+                    </div>
+                    <div class="mt-6 rounded-[1.7rem] bg-black text-white p-5">
+                        <p class="text-xs uppercase tracking-[.18em] text-red-200 font-black">Mode aktif</p>
+                        <p id="labelModePeta" class="mt-3 text-2xl font-display font-bold">Mixer Dinamis</p>
+                        <p id="statusEntropiPeta" class="mt-3 text-sm text-white/74">Entropi tinggi.</p>
+                        <p id="ringkasanPeta" class="mt-3 text-sm text-white/74">Topologi bercabang dengan pool, hop, dan relasi silang.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid gap-8 xl:grid-cols-[1.2fr_.8fr]">
+                <div class="panel rounded-[2.2rem] p-6 md:p-8">
+                    <div class="flex items-center justify-between gap-4"><div><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Kanvas utama</p><h2 class="mt-2 text-3xl font-bold">Eksplorasi aliran dana</h2></div><span class="rounded-full bg-red-50 border border-red-100 px-4 py-2 text-xs font-black uppercase tracking-[.16em] text-red-600">Zoom + Pan Aktif</span></div>
+                    <div id="kanvasPemetaan" class="kanvas h-[640px] mt-6"></div>
+                </div>
+                <div class="space-y-6">
+                    <div class="panel rounded-[2.2rem] p-8">
+                        <p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Detail node</p>
+                        <div id="detailNode" class="mt-5 space-y-3"><h3 class="text-2xl font-bold">Belum ada node dipilih</h3><p class="text-sm text-slate-500 leading-relaxed">Hover atau drag salah satu node untuk melihat peran, bobot, dan jumlah koneksinya.</p></div>
+                    </div>
+                    <div class="panel-gelap rounded-[2.2rem] p-8"><p class="text-xs uppercase tracking-[.18em] text-red-200 font-black">Arahan operator</p><p class="mt-4 text-sm leading-relaxed text-white/78">Jika hasil terakhir terindikasi mixer, peta akan otomatis lebih padat. Jika normal, struktur disederhanakan ke jalur yang lebih linear.</p></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-cases" class="hidden space-y-8">
+            <div class="panel rounded-[2.2rem] p-8 md:p-10"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Skenario</p><h1 class="mt-3 text-4xl md:text-5xl font-bold">Hash contoh untuk mendemokan deteksi mixer dan jejak aliran dana.</h1></div>
+            <div id="wadahKasus" class="grid gap-6 md:grid-cols-2 xl:grid-cols-3"></div>
+        </section>
+
+        <section id="view-doc" class="hidden space-y-8">
+            <div class="panel rounded-[2.2rem] p-8 md:p-10">
+                <p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Fokus halaman</p>
+                <div class="grid gap-6 md:grid-cols-3 mt-4">
+                    <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Input</p><p class="mt-3 text-2xl font-display font-bold">Hash Target</p><p class="mt-2 text-sm text-slate-500">Investigasi dimulai dari satu transaksi yang ingin diuji.</p></div>
+                    <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Analisis</p><p class="mt-3 text-2xl font-display font-bold">Indikasi Mixer</p><p class="mt-2 text-sm text-slate-500">Model mengubah karakter transaksi menjadi skor risiko yang mudah dipresentasikan.</p></div>
+                    <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Output</p><p class="mt-3 text-2xl font-display font-bold">Jejak Dana</p><p class="mt-2 text-sm text-slate-500">Mapping menjelaskan dari mana dana berasal dan ke mana dana akhirnya bergerak.</p></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const daftarTampilan = ['dashboard', 'mapping', 'cases', 'doc'];
+        const dataKasus = [
+            { id: 'A1', kategori: 'Obfuskasi', judul: 'Skenario Spiral Merah', hash: 'bbefefd2f5da927a570213c8e98418ebdff4deebf48726ceabdd1ea58655f654', deskripsi: 'Cocok untuk memicu topologi mixer bercabang.' },
+            { id: 'B4', kategori: 'Linear', judul: 'Skenario Jalur Bersih', hash: '6a798026d44af27dbacd28ea21462808df8deca51794cec80c1b59e07ef924a2', deskripsi: 'Memperlihatkan aliran yang lebih langsung.' },
+            { id: 'C9', kategori: 'Padat', judul: 'Skenario Fragmentasi', hash: '5d54a2a1a2b72f446059e74d754f7626359048a946ce2a2221b2d3fd66025000', deskripsi: 'Mendorong graf ke mode intensif.' }
+        ];
+
+        let modePemetaanAktif = 'mixer';
+        let kepadatanPemetaan = 7;
+        let dataAnalisisTerakhir = null;
+
+        function tampilkanTampilan(nama) {
+            daftarTampilan.forEach((item) => {
+                document.getElementById(`view-${item}`).classList.add('hidden');
+                document.getElementById(`nav-${item}`).classList.remove('aktif');
+            });
+            document.getElementById(`view-${nama}`).classList.remove('hidden');
+            document.getElementById(`nav-${nama}`).classList.add('aktif');
+            if (nama === 'mapping') setTimeout(gambarUlangSemuaGrafik, 80);
+        }
+
+        function renderKasus() {
+            document.getElementById('wadahKasus').innerHTML = dataKasus.map((kasus) => `
+                <article class="panel rounded-[2rem] p-7 md:p-8 flex flex-col">
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="rounded-2xl gradien-merah text-white w-12 h-12 flex items-center justify-center font-display font-bold text-lg">${kasus.id}</span>
+                        <span class="rounded-full bg-red-50 border border-red-100 px-4 py-2 text-[.65rem] font-black uppercase tracking-[.18em] text-red-600">${kasus.kategori}</span>
+                    </div>
+                    <h3 class="mt-7 text-2xl font-bold">${kasus.judul}</h3>
+                    <p class="mt-4 text-sm leading-relaxed text-slate-500 flex-1">${kasus.deskripsi}</p>
+                    <button onclick="gunakanHashKasus('${kasus.hash}')" class="mt-8 rounded-[1.2rem] bg-black text-white px-5 py-4 text-sm font-black uppercase tracking-[.18em] hover:bg-red-600 transition">Analisis</button>
+                </article>
+            `).join('');
+        }
+
+        function gunakanHashKasus(hash) {
+            document.getElementById('hashTransaksi').value = hash;
+            tampilkanTampilan('dashboard');
+            setTimeout(jalankanAnalisis, 220);
+        }
+
+        function batasiNilai(nilai, minimum, maksimum) {
+            return Math.max(minimum, Math.min(maksimum, nilai));
+        }
+
+        function formatBitcoin(nilaiSatoshi = 0) {
+            return `${(nilaiSatoshi / 100000000).toFixed(8)} BTC`;
+        }
+
+        async function jalankanAnalisis() {
+            const hash = document.getElementById('hashTransaksi').value.trim();
+            const tombol = document.getElementById('tombolAnalisis');
+            const pesan = document.getElementById('pesanError');
+            if (!hash) {
+                pesan.textContent = 'Hash transaksi tidak boleh kosong.';
+                pesan.classList.remove('hidden');
+                return;
+            }
+            tombol.disabled = true;
+            tombol.innerHTML = '<span class="loader"></span>';
+            pesan.classList.add('hidden');
+            try {
+                const respons = await fetch('/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hash }) });
+                const data = await respons.json();
+                if (data.error) throw new Error(data.error);
+                dataAnalisisTerakhir = data;
+                renderHasilAnalisis(data);
+            } catch (error) {
+                pesan.textContent = `Gagal memproses transaksi: ${error.message}`;
+                pesan.classList.remove('hidden');
+            } finally {
+                tombol.disabled = false;
+                tombol.textContent = 'Analisis';
+            }
+        }
+
+        function renderHasilAnalisis(data) {
+            const detail = data.details || {};
+            const persen = Math.round(data.probability * 100);
+            document.getElementById('areaHasil').classList.remove('hidden');
+            document.getElementById('indikatorSkor').style.setProperty('--sudut', `${Math.max(persen * 3.6, 8)}deg`);
+            document.getElementById('persenProbabilitas').textContent = `${persen}%`;
+            document.getElementById('nilaiIndeks').textContent = data.probability.toFixed(2);
+            document.getElementById('batangProbabilitas').style.width = `${persen}%`;
+            document.getElementById('verdictAkhir').textContent = data.is_mixer ? 'Indikasi mixer sangat kuat' : 'Pola transaksi cenderung normal';
+            document.getElementById('deskripsiAnalisis').textContent = data.is_mixer ? 'Graf dipadatkan dengan hop dan edge silang untuk menonjolkan pola obfuskasi.' : 'Graf diringkas menjadi aliran yang lebih linear dengan cabang yang terkontrol.';
+            document.getElementById('hashAktif').textContent = data.hash;
+            document.getElementById('saranLanjut').textContent = data.is_mixer ? 'Buka Mapping untuk membaca percabangan hop secara manual.' : 'Gunakan Mapping untuk memeriksa distribusi akhir yang lebih bersih.';
+            document.getElementById('labelRisiko').textContent = data.is_mixer ? 'Risiko Tinggi' : 'Risiko Rendah';
+            document.getElementById('labelRisiko').className = `tag ${data.is_mixer ? 'text-red-500 bg-red-50 border border-red-100' : 'text-emerald-600 bg-emerald-50 border border-emerald-100'}`;
+            document.getElementById('labelModeRingkas').textContent = data.is_mixer ? 'Mode Mixer Aktif' : 'Mode Linear Aktif';
+            document.getElementById('labelModeRingkas').className = `rounded-full px-4 py-2 text-xs font-black uppercase tracking-[.16em] ${data.is_mixer ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'}`;
+            document.getElementById('statInput').textContent = detail.input_count ?? 0;
+            document.getElementById('statOutput').textContent = detail.output_count ?? 0;
+            document.getElementById('statUkuran').textContent = `${detail.size ?? 0} vB`;
+            document.getElementById('statBiaya').textContent = formatBitcoin(detail.fee ?? 0);
+            document.getElementById('statTotalMasuk').textContent = formatBitcoin(detail.total_input ?? 0);
+            document.getElementById('statTotalKeluar').textContent = formatBitcoin(detail.total_output ?? 0);
+            document.getElementById('statAlamatInput').textContent = detail.input_address_count ?? 0;
+            document.getElementById('statAlamatOutput').textContent = detail.output_address_count ?? 0;
+            document.getElementById('ringkasanIntelijen').textContent = data.is_mixer ? 'Kepadatan peta dinaikkan dan jalur silang diperbanyak untuk menonjolkan area obfuskasi.' : 'Struktur graf ditahan tetap ramping agar jalur utama mudah ditelaah.';
+            modePemetaanAktif = data.is_mixer ? 'mixer' : 'standar';
+            sinkronkanTombolMode();
+            renderLogForensik(data.is_mixer);
+            gambarUlangSemuaGrafik();
+            window.scrollTo({ top: document.getElementById('areaHasil').offsetTop - 90, behavior: 'smooth' });
+        }
+
+        function renderLogForensik(adalahMixer) {
+            const dataLog = adalahMixer
+                ? [['Hop silang padat', 'Node perantara saling terhubung dan tidak lagi linear.', 'bg-red-600'], ['Distribusi output melebar', 'Keluaran dibagi ke lebih banyak tujuan akhir.', 'bg-orange-500'], ['Klaster pool aktif', 'Pool tengah bertindak sebagai penyamaran relasi.', 'bg-red-500']]
+                : [['Jalur utama linear', 'Input mengalir ke keluaran dengan simpul minimum.', 'bg-emerald-500'], ['Percabangan terkendali', 'Jumlah edge silang rendah dan lebih mudah dibaca.', 'bg-emerald-500']];
+            document.getElementById('logForensik').innerHTML = dataLog.map(([judul, deskripsi, warna]) => `
+                <div class="rounded-[1.2rem] border border-red-100/60 bg-white/72 p-4">
+                    <div class="flex items-start gap-4"><span class="mt-1.5 w-3 h-3 rounded-full ${warna}"></span><div><p class="text-sm font-bold text-slate-900">${judul}</p><p class="mt-1 text-sm text-slate-500">${deskripsi}</p></div></div>
+                </div>`).join('');
+        }
+
+        function bangunDataPemetaan(mode, dataAnalisis, kepadatan) {
+            const detail = dataAnalisis?.details || {};
+            const jumlahInput = batasiNilai(detail.input_count || (mode === 'standar' ? 2 : 4), 1, 8);
+            const jumlahOutput = batasiNilai(detail.output_count || (mode === 'standar' ? 2 : 5), 2, 10);
+            const jumlahPool = mode === 'standar' ? 1 : batasiNilai(Math.round(kepadatan / 2), 2, 5);
+            const jumlahHop = mode === 'standar' ? batasiNilai(Math.round(kepadatan / 3), 1, 3) : batasiNilai(Math.round(kepadatan * (mode === 'intensif' ? 1.1 : .8)), 3, 10);
+            const nodes = [];
+            const links = [];
+            let nomor = 0;
+            const tambahNode = (label, tipe, kolom, baris, catatan, radius = 14) => {
+                const id = `${tipe}-${nomor++}`;
+                nodes.push({ id, label, tipe, kolom, baris, catatan, radius, nilai: (Math.random() * .6 + .4).toFixed(2) });
+                return id;
+            };
+            const tambahLink = (source, target, tipe, bobot = 1) => links.push({ source, target, tipe, bobot });
+            const inputIds = Array.from({ length: jumlahInput }, (_, i) => tambahNode(`Input ${i + 1}`, 'input', 0, i + 1, 'Simpul sumber dana.', 13 + i));
+
+            if (mode === 'standar') {
+                const verifikasi = tambahNode('Verifikasi', 'pool', 1, 2, 'Simpul validasi tunggal.', 18);
+                const router = tambahNode('Router', 'hop', 2, 2, 'Penghubung akhir.', 14);
+                const outputIds = Array.from({ length: jumlahOutput }, (_, i) => tambahNode(`Output ${i + 1}`, 'output', 3, i + 1, 'Tujuan akhir yang lebih bersih.', 15));
+                inputIds.forEach((id) => tambahLink(id, verifikasi, 'utama', 1.2));
+                tambahLink(verifikasi, router, 'utama', 1.4);
+                outputIds.forEach((id) => tambahLink(router, id, 'utama', 1.1));
+                return { nodes, links, label: 'Transfer Standar', entropi: 'Rendah', ringkasan: 'Struktur linear dengan simpul verifikasi tunggal dan edge silang minimum.' };
+            }
+
+            const poolIds = Array.from({ length: jumlahPool }, (_, i) => tambahNode(`Pool ${i + 1}`, 'pool', 1, i + 1, 'Klaster tengah untuk mengaburkan jejak.', 18 + i));
+            const hopIds = Array.from({ length: jumlahHop }, (_, i) => tambahNode(`Hop ${i + 1}`, 'hop', 2 + (i % 2), i + 1, 'Node transit untuk pergantian jalur.', 13 + (i % 3)));
+            const outputIds = Array.from({ length: jumlahOutput }, (_, i) => tambahNode(`Output ${i + 1}`, 'output', 4, i + 1, 'Tujuan akhir setelah fragmentasi.', 15));
+            inputIds.forEach((id, i) => {
+                tambahLink(id, poolIds[i % poolIds.length], 'utama', 1.3);
+                if (mode === 'intensif') tambahLink(id, poolIds[(i + 1) % poolIds.length], 'silang', .85);
+            });
+            poolIds.forEach((id, i) => {
+                tambahLink(id, hopIds[i % hopIds.length], 'utama', 1.2);
+                tambahLink(id, hopIds[(i + 1) % hopIds.length], 'silang', .75);
+            });
+            hopIds.forEach((id, i) => {
+                tambahLink(id, outputIds[i % outputIds.length], 'utama', 1.1);
+                if (i + 1 < hopIds.length) tambahLink(id, hopIds[i + 1], 'silang', .62);
+                if (mode === 'intensif' && i + 2 < hopIds.length) tambahLink(id, hopIds[i + 2], 'silang', .58);
+            });
+            if (mode === 'intensif') {
+                Array.from({ length: batasiNilai(Math.round(kepadatan / 2), 2, 5) }, (_, i) => {
+                    const bypass = tambahNode(`Bypass ${i + 1}`, 'hop', 3, jumlahHop + i + 1, 'Cabang tambahan untuk entropi tinggi.', 12);
+                    tambahLink(poolIds[i % poolIds.length], bypass, 'silang', .72);
+                    tambahLink(bypass, outputIds[(i + 1) % outputIds.length], 'utama', .92);
+                });
+            }
+            return { nodes, links, label: mode === 'intensif' ? 'Fragmentasi Intensif' : 'Mixer Dinamis', entropi: mode === 'intensif' ? 'Sangat Tinggi' : 'Tinggi', ringkasan: mode === 'intensif' ? 'Topologi padat dengan hop berlapis dan bypass tambahan.' : 'Topologi bercabang dengan pool, hop, dan edge silang yang lebih padat.' };
+        }
+
+        function warnaNode(tipe) {
+            if (tipe === 'input') return '#d7263d';
+            if (tipe === 'output') return '#16a34a';
+            if (tipe === 'pool') return '#0f0f11';
+            return '#4b111a';
+        }
+
+        function renderGrafik(idElemen, dataGrafik) {
+            const wadah = document.getElementById(idElemen);
+            if (!wadah) return;
+            wadah.innerHTML = '';
+            const lebar = wadah.clientWidth || 800;
+            const tinggi = wadah.clientHeight || 500;
+            const svg = d3.select(wadah).append('svg').attr('viewBox', [0, 0, lebar, tinggi]).attr('preserveAspectRatio', 'xMidYMid meet');
+            const pola = svg.append('defs').append('pattern').attr('id', `grid-${idElemen}`).attr('width', 28).attr('height', 28).attr('patternUnits', 'userSpaceOnUse');
+            pola.append('path').attr('d', 'M 28 0 L 0 0 0 28').attr('fill', 'none').attr('stroke', 'rgba(17,17,19,.06)').attr('stroke-width', 1);
+            svg.append('rect').attr('width', lebar).attr('height', tinggi).attr('fill', `url(#grid-${idElemen})`);
+            const zoom = d3.zoom().scaleExtent([.45, 2.8]);
+            const grup = svg.append('g');
+            svg.call(zoom.on('zoom', ({ transform }) => grup.attr('transform', transform)));
+            const nodes = dataGrafik.nodes.map((node, i) => ({ ...node, x: lebar * (.12 + .16 * node.kolom) + Math.sin(i + 1) * 22, y: tinggi * (.16 + ((node.baris % 6) * .12)) + Math.cos(i + 2) * 18 }));
+            const links = dataGrafik.links.map((link) => ({ ...link }));
+            const simulasi = d3.forceSimulation(nodes)
+                .force('link', d3.forceLink(links).id((d) => d.id).distance((d) => d.tipe === 'utama' ? 96 : 74).strength((d) => d.tipe === 'utama' ? .8 : .42))
+                .force('charge', d3.forceManyBody().strength(-280))
+                .force('center', d3.forceCenter(lebar / 2, tinggi / 2))
+                .force('collision', d3.forceCollide().radius((d) => d.radius + 11))
+                .force('x', d3.forceX((d) => lebar * (.12 + .16 * d.kolom)).strength(.14))
+                .force('y', d3.forceY((d) => tinggi * (.16 + ((d.baris % 6) * .12))).strength(.16));
+            const garis = grup.append('g').selectAll('line').data(links).enter().append('line').attr('stroke', (d) => d.tipe === 'utama' ? '#f43f5e' : 'rgba(215,38,61,.34)').attr('stroke-width', (d) => d.tipe === 'utama' ? 2.4 + d.bobot : 1.1 + d.bobot).attr('stroke-dasharray', (d) => d.tipe === 'utama' ? null : '8 6').attr('stroke-linecap', 'round').attr('opacity', .78);
+            const simpul = grup.append('g').selectAll('g').data(nodes).enter().append('g').style('cursor', 'grab').on('mouseenter', (_, node) => perbaruiDetailNode(node, links, nodes)).call(
+                d3.drag().on('start', (event, node) => { if (!event.active) simulasi.alphaTarget(.25).restart(); node.fx = node.x; node.fy = node.y; }).on('drag', (event, node) => { node.fx = event.x; node.fy = event.y; }).on('end', (event, node) => { if (!event.active) simulasi.alphaTarget(0); node.fx = null; node.fy = null; })
+            );
+            simpul.append('circle').attr('r', (d) => d.radius).attr('fill', (d) => warnaNode(d.tipe)).attr('stroke', 'rgba(255,255,255,.96)').attr('stroke-width', 2);
+            simpul.append('text').text((d) => d.label).attr('text-anchor', 'middle').attr('dy', 4).attr('fill', '#fff').attr('font-size', (d) => Math.max(10, d.radius * .54)).attr('font-weight', 700).style('pointer-events', 'none');
+            simulasi.on('tick', () => {
+                garis.attr('x1', (d) => d.source.x).attr('y1', (d) => d.source.y).attr('x2', (d) => d.target.x).attr('y2', (d) => d.target.y);
+                simpul.attr('transform', (d) => `translate(${d.x},${d.y})`);
+            });
+            const kontrol = document.createElement('div');
+            kontrol.className = 'absolute right-4 bottom-4 flex gap-2';
+            kontrol.innerHTML = '<button class="rounded-full bg-white/92 border border-red-100 px-4 py-2 text-[.72rem] font-black uppercase tracking-[.12em] text-slate-900">Reset</button><button class="rounded-full bg-white/92 border border-red-100 px-4 py-2 text-[.72rem] font-black uppercase tracking-[.12em] text-slate-900">Acak</button>';
+            wadah.appendChild(kontrol);
+            kontrol.children[0].addEventListener('click', () => svg.transition().duration(420).call(zoom.transform, d3.zoomIdentity));
+            kontrol.children[1].addEventListener('click', () => simulasi.alpha(.92).restart());
+        }
+
+        function perbaruiDetailNode(node, links, nodes) {
+            const totalKoneksi = links.filter((link) => {
+                const sumber = typeof link.source === 'string' ? link.source : link.source.id;
+                const target = typeof link.target === 'string' ? link.target : link.target.id;
+                return sumber === node.id || target === node.id;
+            }).length;
+            document.getElementById('detailNode').innerHTML = `
+                <h3 class="text-2xl font-bold">${node.label}</h3>
+                <p class="text-sm text-slate-500 leading-relaxed">${node.catatan}</p>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Tipe</p><p class="mt-3 text-xl font-display font-bold capitalize">${node.tipe}</p></div>
+                    <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Koneksi</p><p class="mt-3 text-xl font-display font-bold">${totalKoneksi}</p></div>
+                </div>
+                <p class="text-sm text-slate-500">Bobot visual ${node.nilai} pada graf aktif dengan ${nodes.length} node.</p>`;
+        }
+
+        function sinkronkanTombolMode() {
+            document.querySelectorAll('[data-mode]').forEach((elemen) => elemen.classList.toggle('aktif', elemen.dataset.mode === modePemetaanAktif));
+            document.querySelectorAll('#view-dashboard .tombol-mode').forEach((elemen) => {
+                const cocok = elemen.textContent.toLowerCase().includes(modePemetaanAktif === 'standar' ? 'standar' : modePemetaanAktif === 'mixer' ? 'mixer' : 'intensif');
+                elemen.classList.toggle('aktif', cocok);
+            });
+        }
+
+        function aktifkanModePemetaan(mode) { modePemetaanAktif = mode; sinkronkanTombolMode(); gambarUlangSemuaGrafik(); }
+
+        function gambarUlangSemuaGrafik() {
+            const dataGrafik = bangunDataPemetaan(modePemetaanAktif, dataAnalisisTerakhir, kepadatanPemetaan);
+            renderGrafik('kanvasPemetaan', dataGrafik);
+            renderGrafik('kanvasRingkas', dataGrafik);
+            document.getElementById('jumlahNodePeta').textContent = dataGrafik.nodes.length;
+            document.getElementById('jumlahEdgePeta').textContent = dataGrafik.links.length;
+            document.getElementById('labelModePeta').textContent = dataGrafik.label;
+            document.getElementById('statusEntropiPeta').textContent = `Entropi ${dataGrafik.entropi}.`;
+            document.getElementById('ringkasanPeta').textContent = dataGrafik.ringkasan;
+        }
+
+        function sinkronkanSlider(nilaiBaru) {
+            kepadatanPemetaan = Number(nilaiBaru);
+            document.getElementById('pengaturKepadatanHero').value = nilaiBaru;
+            document.getElementById('pengaturKepadatanPeta').value = nilaiBaru;
+            document.getElementById('nilaiKepadatanHero').textContent = `${nilaiBaru} / 10`;
+            document.getElementById('nilaiKepadatanPeta').textContent = `${nilaiBaru} / 10`;
+            gambarUlangSemuaGrafik();
+        }
+
+        document.getElementById('pengaturKepadatanHero').addEventListener('input', (event) => sinkronkanSlider(event.target.value));
+        document.getElementById('pengaturKepadatanPeta').addEventListener('input', (event) => sinkronkanSlider(event.target.value));
+        window.addEventListener('resize', () => { clearTimeout(window.__timerResizeGrafik); window.__timerResizeGrafik = setTimeout(gambarUlangSemuaGrafik, 120); });
+        renderKasus();
+        sinkronkanTombolMode();
+        sinkronkanSlider(kepadatanPemetaan);
+        tampilkanTampilan('dashboard');
+    </script>
+</body>
+</html>
