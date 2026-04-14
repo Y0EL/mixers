@@ -57,6 +57,7 @@
                     <a id="nav-dashboard" class="tautan-nav aktif" onclick="tampilkanTampilan('dashboard')">Dashboard</a>
                     <a id="nav-mapping" class="tautan-nav" onclick="tampilkanTampilan('mapping')">Mapping</a>
                     <a id="nav-cases" class="tautan-nav" onclick="tampilkanTampilan('cases')">Skenario</a>
+                    <a id="nav-destination" class="tautan-nav" onclick="tampilkanTampilan('destination')">Destinasi</a>
                     <a id="nav-doc" class="tautan-nav" onclick="tampilkanTampilan('doc')">Teknis</a>
                 </div>
                 <div class="tag text-red-500 bg-red-50 border border-red-100">Trace Intelligence</div>
@@ -208,6 +209,48 @@
             <div id="wadahKasus" class="grid gap-6 md:grid-cols-2 xl:grid-cols-3"></div>
         </section>
 
+        <section id="view-destination" class="hidden space-y-8">
+            <div class="grid gap-8 xl:grid-cols-[1.04fr_.96fr]">
+                <div class="panel rounded-[2.2rem] p-8 md:p-10">
+                    <p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Terminal trace hypothesis</p>
+                    <h1 class="mt-3 text-4xl md:text-5xl font-bold leading-tight">Ke mana funds kemungkinan berakhir setelah melewati jalur obfuskasi.</h1>
+                    <p class="mt-5 text-lg text-slate-500 leading-relaxed">View ini menjelaskan hipotesis akhir investigasi: asal dana, lapisan mixer yang dipakai untuk memutus hubungan langsung, lalu exit point yang berpotensi menuju CEX, DEX, bridge, atau wallet penerima akhir. Ini bukan klaim absolut, tapi peta kerja untuk menjelaskan arah penelusuran berikutnya.</p>
+                    <div class="mt-8 grid gap-4 md:grid-cols-3">
+                        <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Origin</p><p id="asalDanaUtama" class="mt-3 text-2xl font-display font-bold">Belum dihitung</p><p class="mt-2 text-sm text-slate-500">Sumber dana dominan sebelum fragmentasi.</p></div>
+                        <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Treatment</p><p id="perlakuanMixer" class="mt-3 text-2xl font-display font-bold">Belum dihitung</p><p class="mt-2 text-sm text-slate-500">Cara dana diputar di pool, hop, atau split address.</p></div>
+                        <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Exit</p><p id="destinasiAkhirUtama" class="mt-3 text-2xl font-display font-bold">Belum dihitung</p><p class="mt-2 text-sm text-slate-500">Tujuan akhir paling mungkin untuk off-ramp atau reuse.</p></div>
+                    </div>
+                    <div class="mt-8 rounded-[1.8rem] border border-red-100 bg-red-50/65 p-5">
+                        <p class="text-xs uppercase tracking-[.18em] text-red-600 font-black">Catatan metode</p>
+                        <p id="narasiTraceAkhir" class="mt-3 text-sm leading-relaxed text-slate-700">Belum ada transaksi aktif untuk dijabarkan.</p>
+                    </div>
+                </div>
+                <div class="panel-gelap rounded-[2.2rem] p-8 md:p-10">
+                    <p class="text-xs uppercase tracking-[.2em] text-red-200 font-black">Batas analisis</p>
+                    <h2 class="mt-3 text-3xl font-bold leading-tight">Multi-token tracing lintas ekosistem tidak bisa dipastikan penuh dari satu transaksi on-chain.</h2>
+                    <p class="mt-5 text-base text-white/76 leading-relaxed">Yang bisa dipresentasikan dengan jujur adalah struktur map hipotesis: node sumber, cluster mixer, exit wallet, lalu kemungkinan endpoint seperti CEX deposit, DEX router, bridge, atau wallet parkir. Semakin jauh perpindahan aset lintas token dan lintas chain, semakin tinggi kebutuhan data eksternal dan attribution intelligence.</p>
+                    <div id="daftarHipotesisExit" class="mt-8 space-y-4"></div>
+                </div>
+            </div>
+
+            <div class="grid gap-8 xl:grid-cols-[1.18fr_.82fr]">
+                <div class="panel rounded-[2.2rem] p-6 md:p-8">
+                    <div class="flex items-center justify-between gap-4"><div><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Final destination map</p><h2 class="mt-2 text-3xl font-bold">Source to mixer to exit</h2></div><span class="rounded-full bg-red-50 border border-red-100 px-4 py-2 text-xs font-black uppercase tracking-[.16em] text-red-600">Pan bebas + drag node</span></div>
+                    <div id="kanvasDestinasi" class="kanvas h-[680px] mt-6"></div>
+                </div>
+                <div class="space-y-6">
+                    <div class="panel rounded-[2.2rem] p-8">
+                        <p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Detail endpoint</p>
+                        <div id="detailDestinasi" class="mt-5 space-y-3"><h3 class="text-2xl font-bold">Belum ada node dipilih</h3><p class="text-sm text-slate-500 leading-relaxed">Klik atau hover node di map destinasi untuk membaca peran sumber, treatment mixer, dan kemungkinan exit venue.</p></div>
+                    </div>
+                    <div class="panel rounded-[2.2rem] p-8">
+                        <p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Interpretasi investigasi</p>
+                        <div id="ringkasanDestinasi" class="mt-5 space-y-4"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <section id="view-doc" class="hidden space-y-8">
             <div class="panel rounded-[2.2rem] p-8 md:p-10">
                 <p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Fokus halaman</p>
@@ -221,7 +264,7 @@
     </main>
 
     <script>
-        const daftarTampilan = ['dashboard', 'mapping', 'cases', 'doc'];
+        const daftarTampilan = ['dashboard', 'mapping', 'cases', 'destination', 'doc'];
         const dataKasus = [
             { id: 'A1', kategori: 'Obfuskasi', judul: 'Skenario Spiral Merah', hash: 'bbefefd2f5da927a570213c8e98418ebdff4deebf48726ceabdd1ea58655f654', deskripsi: 'Cocok untuk memicu topologi mixer bercabang.' },
             { id: 'B4', kategori: 'Linear', judul: 'Skenario Jalur Bersih', hash: '6a798026d44af27dbacd28ea21462808df8deca51794cec80c1b59e07ef924a2', deskripsi: 'Memperlihatkan aliran yang lebih langsung.' },
@@ -239,7 +282,7 @@
             });
             document.getElementById(`view-${nama}`).classList.remove('hidden');
             document.getElementById(`nav-${nama}`).classList.add('aktif');
-            if (nama === 'mapping') setTimeout(gambarUlangSemuaGrafik, 80);
+            if (nama === 'mapping' || nama === 'destination') setTimeout(gambarUlangSemuaGrafik, 80);
         }
 
         function renderKasus() {
@@ -392,14 +435,76 @@
             return { nodes, links, label: mode === 'intensif' ? 'Fragmentasi Intensif' : 'Mixer Dinamis', entropi: mode === 'intensif' ? 'Sangat Tinggi' : 'Tinggi', ringkasan: mode === 'intensif' ? 'Topologi padat dengan hop berlapis dan bypass tambahan.' : 'Topologi bercabang dengan pool, hop, dan edge silang yang lebih padat.' };
         }
 
+        function bangunDataDestinasi(dataAnalisis, mode, kepadatan) {
+            const detail = dataAnalisis?.details || {};
+            const outputCount = batasiNilai(detail.output_count || (mode === 'standar' ? 3 : 5), 3, 8);
+            const inputCount = batasiNilai(detail.input_count || 3, 1, 6);
+            const multiExit = mode !== 'standar';
+            const nodes = [];
+            const links = [];
+            let nomor = 0;
+            const tambahNode = (label, tipe, kolom, baris, catatan, radius = 16) => {
+                const id = `${tipe}-dest-${nomor++}`;
+                nodes.push({ id, label, tipe, kolom, baris, catatan, radius, nilai: (Math.random() * .6 + .4).toFixed(2) });
+                return id;
+            };
+            const tambahLink = (source, target, tipe, bobot = 1) => links.push({ source, target, tipe, bobot });
+
+            const origin = tambahNode(inputCount > 3 ? 'Cluster Sumber' : 'Sumber Dana', 'origin', 0, 2, 'Titik awal dana yang teridentifikasi dari input utama transaksi.', 24);
+            const intake = tambahNode('Intake Wallet', 'input', 1, 2, 'Alamat penerima awal sebelum dana masuk ke lapisan obfuskasi.', 18);
+            const mixer = tambahNode(mode === 'standar' ? 'Routing Layer' : 'Mixer Cluster', 'pool', 2, 2, mode === 'standar' ? 'Lapisan perutean normal dengan pemecahan terbatas.' : 'Cluster pool yang memutus relasi langsung antara sumber dan tujuan akhir.', 22);
+            const split = tambahNode(multiExit ? 'Split & Hop' : 'Direct Hop', 'hop', 3, 2, multiExit ? 'Dana dipecah ke beberapa hop untuk menyamarkan lineage.' : 'Perpindahan singkat menuju tujuan akhir.', 18);
+            const staging = tambahNode('Exit Wallet', 'hop', 4, 2, 'Wallet staging yang menjadi simpul terakhir sebelum funds keluar ke venue akhir.', 18);
+
+            tambahLink(origin, intake, 'utama', 1.45);
+            tambahLink(intake, mixer, 'utama', 1.35);
+            tambahLink(mixer, split, multiExit ? 'silang' : 'utama', 1.15);
+            tambahLink(split, staging, 'utama', 1.25);
+
+            const exitTemplates = multiExit
+                ? [
+                    ['CEX Deposit', 'cex', 'Kemungkinan off-ramp ke exchange terpusat untuk pencairan atau redistribusi.'],
+                    ['DEX Router', 'dex', 'Kemungkinan swap aset atau perpindahan token setelah exit wallet.'],
+                    ['Bridge Gateway', 'bridge', 'Kemungkinan perpindahan lintas chain yang menambah noise investigasi.'],
+                    ['Wallet Parkir', 'wallet', 'Wallet penampung sementara untuk cooldown sebelum langkah berikutnya.']
+                ]
+                : [
+                    ['Merchant / Wallet', 'wallet', 'Tujuan akhir lebih langsung dengan sedikit tanda fragmentasi.'],
+                    ['CEX Deposit', 'cex', 'Kemungkinan deposit ke exchange setelah routing linear.'],
+                    ['Treasury Wallet', 'wallet', 'Wallet tujuan yang menyimpan hasil akhir transaksi.']
+                ];
+
+            exitTemplates.slice(0, Math.min(exitTemplates.length, Math.max(3, Math.ceil(outputCount / 2) + 1))).forEach(([label, tipe, catatan], index) => {
+                const exitId = tambahNode(label, tipe, 5, index + 1, catatan, 16 + (index % 2));
+                tambahLink(staging, exitId, 'utama', 1.05);
+                if (multiExit && index % 2 === 0) tambahLink(split, exitId, 'silang', .74);
+            });
+
+            return {
+                nodes,
+                links,
+                originLabel: inputCount > 3 ? 'Multi-source cluster' : 'Single dominant source',
+                treatmentLabel: mode === 'standar' ? 'Direct routing' : mode === 'intensif' ? 'Layered fragmentation' : 'Pool mixing',
+                exitLabel: multiExit ? 'CEX / DEX / bridge candidates' : 'Direct settlement / CEX candidate',
+                narasi: mode === 'standar'
+                    ? 'Hipotesis akhir menunjukkan hubungan sumber-ke-tujuan masih relatif lurus. Fokus investigasi bisa diarahkan ke wallet staging dan endpoint deposit yang menerima output final.'
+                    : 'Hipotesis akhir menunjukkan dana berasal dari cluster sumber, diputus lewat mixer atau pool, lalu keluar melalui wallet staging ke beberapa kandidat endpoint. Jalur ini harus dibaca sebagai peta probabilistik, bukan attribution final.'
+            };
+        }
+
         function warnaNode(tipe) {
+            if (tipe === 'origin') return '#7f1d1d';
             if (tipe === 'input') return '#d7263d';
             if (tipe === 'output') return '#16a34a';
             if (tipe === 'pool') return '#0f0f11';
+            if (tipe === 'cex') return '#1d4ed8';
+            if (tipe === 'dex') return '#7c3aed';
+            if (tipe === 'bridge') return '#ea580c';
+            if (tipe === 'wallet') return '#0f766e';
             return '#4b111a';
         }
 
-        function renderGrafik(idElemen, dataGrafik) {
+        function renderGrafik(idElemen, dataGrafik, opsi = {}) {
             const wadah = document.getElementById(idElemen);
             if (!wadah) return;
             wadah.innerHTML = '';
@@ -409,7 +514,11 @@
             const pola = svg.append('defs').append('pattern').attr('id', `grid-${idElemen}`).attr('width', 28).attr('height', 28).attr('patternUnits', 'userSpaceOnUse');
             pola.append('path').attr('d', 'M 28 0 L 0 0 0 28').attr('fill', 'none').attr('stroke', 'rgba(17,17,19,.06)').attr('stroke-width', 1);
             svg.append('rect').attr('width', lebar).attr('height', tinggi).attr('fill', `url(#grid-${idElemen})`);
-            const zoom = d3.zoom().scaleExtent([.45, 2.8]);
+            const zoom = d3.zoom().scaleExtent([.45, 2.8]).filter((event) => {
+                if (event.type === 'wheel') return true;
+                if (event.type === 'mousedown') return !event.target.closest('g.node-drag');
+                return true;
+            });
             const grup = svg.append('g');
             svg.call(zoom.on('zoom', ({ transform }) => grup.attr('transform', transform)));
             const nodes = dataGrafik.nodes.map((node, i) => ({ ...node, x: lebar * (.12 + .16 * node.kolom) + Math.sin(i + 1) * 22, y: tinggi * (.16 + ((node.baris % 6) * .12)) + Math.cos(i + 2) * 18 }));
@@ -422,8 +531,23 @@
                 .force('x', d3.forceX((d) => lebar * (.12 + .16 * d.kolom)).strength(.14))
                 .force('y', d3.forceY((d) => tinggi * (.16 + ((d.baris % 6) * .12))).strength(.16));
             const garis = grup.append('g').selectAll('line').data(links).enter().append('line').attr('stroke', (d) => d.tipe === 'utama' ? '#f43f5e' : 'rgba(215,38,61,.34)').attr('stroke-width', (d) => d.tipe === 'utama' ? 2.4 + d.bobot : 1.1 + d.bobot).attr('stroke-dasharray', (d) => d.tipe === 'utama' ? null : '8 6').attr('stroke-linecap', 'round').attr('opacity', .78);
-            const simpul = grup.append('g').selectAll('g').data(nodes).enter().append('g').style('cursor', 'grab').on('mouseenter', (_, node) => perbaruiDetailNode(node, links, nodes)).call(
-                d3.drag().on('start', (event, node) => { if (!event.active) simulasi.alphaTarget(.25).restart(); node.fx = node.x; node.fy = node.y; }).on('drag', (event, node) => { node.fx = event.x; node.fy = event.y; }).on('end', (event, node) => { if (!event.active) simulasi.alphaTarget(0); node.fx = null; node.fy = null; })
+            const perbaruiDetail = opsi.detailElementId
+                ? (node) => perbaruiDetailNode(node, links, nodes, opsi.detailElementId)
+                : () => {};
+            const simpul = grup.append('g').selectAll('g').data(nodes).enter().append('g').attr('class', 'node-drag').style('cursor', 'grab').on('mouseenter', (_, node) => perbaruiDetail(node)).on('click', (_, node) => perbaruiDetail(node)).call(
+                d3.drag().on('start', (event, node) => {
+                    event.sourceEvent.stopPropagation();
+                    if (!event.active) simulasi.alphaTarget(.25).restart();
+                    node.fx = node.x;
+                    node.fy = node.y;
+                }).on('drag', (event, node) => {
+                    node.fx = event.x;
+                    node.fy = event.y;
+                }).on('end', (event, node) => {
+                    if (!event.active) simulasi.alphaTarget(.04);
+                    node.fx = event.x;
+                    node.fy = event.y;
+                })
             );
             simpul.append('circle').attr('r', (d) => d.radius).attr('fill', (d) => warnaNode(d.tipe)).attr('stroke', 'rgba(255,255,255,.96)').attr('stroke-width', 2);
             simpul.append('text').text((d) => d.label).attr('text-anchor', 'middle').attr('dy', 4).attr('fill', '#fff').attr('font-size', (d) => Math.max(10, d.radius * .54)).attr('font-weight', 700).style('pointer-events', 'none');
@@ -433,19 +557,20 @@
             });
             const kontrol = document.createElement('div');
             kontrol.className = 'absolute right-4 bottom-4 flex gap-2';
-            kontrol.innerHTML = '<button class="rounded-full bg-white/92 border border-red-100 px-4 py-2 text-[.72rem] font-black uppercase tracking-[.12em] text-slate-900">Reset</button><button class="rounded-full bg-white/92 border border-red-100 px-4 py-2 text-[.72rem] font-black uppercase tracking-[.12em] text-slate-900">Acak</button>';
+            kontrol.innerHTML = '<button class="rounded-full bg-white/92 border border-red-100 px-4 py-2 text-[.72rem] font-black uppercase tracking-[.12em] text-slate-900">Reset View</button><button class="rounded-full bg-white/92 border border-red-100 px-4 py-2 text-[.72rem] font-black uppercase tracking-[.12em] text-slate-900">Reheat</button>';
             wadah.appendChild(kontrol);
             kontrol.children[0].addEventListener('click', () => svg.transition().duration(420).call(zoom.transform, d3.zoomIdentity));
             kontrol.children[1].addEventListener('click', () => simulasi.alpha(.92).restart());
+            svg.call(zoom.transform, d3.zoomIdentity.translate(lebar * .02, tinggi * .02).scale(1));
         }
 
-        function perbaruiDetailNode(node, links, nodes) {
+        function perbaruiDetailNode(node, links, nodes, detailElementId = 'detailNode') {
             const totalKoneksi = links.filter((link) => {
                 const sumber = typeof link.source === 'string' ? link.source : link.source.id;
                 const target = typeof link.target === 'string' ? link.target : link.target.id;
                 return sumber === node.id || target === node.id;
             }).length;
-            document.getElementById('detailNode').innerHTML = `
+            document.getElementById(detailElementId).innerHTML = `
                 <h3 class="text-2xl font-bold">${node.label}</h3>
                 <p class="text-sm text-slate-500 leading-relaxed">${node.catatan}</p>
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -453,6 +578,29 @@
                     <div class="metrik"><p class="text-xs uppercase tracking-[.18em] text-slate-400 font-black">Koneksi</p><p class="mt-3 text-xl font-display font-bold">${totalKoneksi}</p></div>
                 </div>
                 <p class="text-sm text-slate-500">Bobot visual ${node.nilai} pada graf aktif dengan ${nodes.length} node.</p>`;
+        }
+
+        function renderPanelDestinasi(dataDestinasi) {
+            document.getElementById('asalDanaUtama').textContent = dataDestinasi.originLabel;
+            document.getElementById('perlakuanMixer').textContent = dataDestinasi.treatmentLabel;
+            document.getElementById('destinasiAkhirUtama').textContent = dataDestinasi.exitLabel;
+            document.getElementById('narasiTraceAkhir').textContent = dataDestinasi.narasi;
+
+            const exitNodes = dataDestinasi.nodes.filter((node) => ['cex', 'dex', 'bridge', 'wallet'].includes(node.tipe));
+            document.getElementById('daftarHipotesisExit').innerHTML = exitNodes.map((node) => `
+                <div class="rounded-[1.4rem] border border-white/10 bg-white/6 p-4">
+                    <p class="text-xs uppercase tracking-[.18em] text-red-200 font-black">${node.tipe}</p>
+                    <p class="mt-2 text-lg font-bold text-white">${node.label}</p>
+                    <p class="mt-2 text-sm text-white/72 leading-relaxed">${node.catatan}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('ringkasanDestinasi').innerHTML = [
+                'Sumber dana dibaca dari cluster input dominan sebelum dana masuk ke wallet intake atau pool awal.',
+                'Mixer atau pool diperlakukan sebagai lapisan pemutus hubungan, bukan bukti tunggal kepemilikan endpoint.',
+                'Exit wallet adalah simpul kunci untuk prioritas subpoena, attribution exchange, atau enrichment lanjutan.',
+                'Jika funds berpindah ke DEX, bridge, atau multi-token route, map ini harus dipahami sebagai hipotesis investigasi, bukan tracing final yang deterministik.'
+            ].map((teks) => `<div class="rounded-[1.2rem] border border-red-100/70 bg-white p-4 text-sm leading-relaxed text-slate-600">${teks}</div>`).join('');
         }
 
         function sinkronkanTombolMode() {
@@ -467,13 +615,16 @@
 
         function gambarUlangSemuaGrafik() {
             const dataGrafik = bangunDataPemetaan(modePemetaanAktif, dataAnalisisTerakhir, kepadatanPemetaan);
-            renderGrafik('kanvasPemetaan', dataGrafik);
+            const dataDestinasi = bangunDataDestinasi(dataAnalisisTerakhir, modePemetaanAktif, kepadatanPemetaan);
+            renderGrafik('kanvasPemetaan', dataGrafik, { detailElementId: 'detailNode' });
             renderGrafik('kanvasRingkas', dataGrafik);
+            renderGrafik('kanvasDestinasi', dataDestinasi, { detailElementId: 'detailDestinasi' });
             document.getElementById('jumlahNodePeta').textContent = dataGrafik.nodes.length;
             document.getElementById('jumlahEdgePeta').textContent = dataGrafik.links.length;
             document.getElementById('labelModePeta').textContent = dataGrafik.label;
             document.getElementById('statusEntropiPeta').textContent = `Entropi ${dataGrafik.entropi}.`;
             document.getElementById('ringkasanPeta').textContent = dataGrafik.ringkasan;
+            renderPanelDestinasi(dataDestinasi);
         }
 
         function sinkronkanSlider(nilaiBaru) {
